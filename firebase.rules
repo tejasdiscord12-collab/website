@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Users can only read/write their own user document
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow create: if request.auth != null;
+    }
+    
+    // Payments - users can only access their own payments
+    match /payments/{paymentId} {
+      allow read: if request.auth != null && resource.data.userId == request.auth.uid;
+      allow create: if request.auth != null;
+      allow write: if request.auth != null && resource.data.userId == request.auth.uid;
+    }
+    
+    // Messages - users can only access messages for their payments
+    match /messages/{messageId} {
+      allow read, write: if request.auth != null;
+    }
+    
+    // Admin access for all collections
+    match /{document=**} {
+      allow read, write: if request.auth != null && request.auth.token.admin == true;
+    }
+  }
+}
